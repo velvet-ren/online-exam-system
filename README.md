@@ -49,7 +49,7 @@
 ## اجرا روی سیستم شخصی
 
 ```bash
-git clone <repository-url>
+git clone https://github.com/velvet-ren/online-exam-system.git
 cd online-exam-system
 
 python -m venv .venv
