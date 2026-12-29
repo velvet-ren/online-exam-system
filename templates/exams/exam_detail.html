@@ -15,7 +15,7 @@
       <span>⏱ مدت: <strong>{{ exam.duration_minutes }} دقیقه</strong></span>
       <span>📝 تعداد سؤال: <strong>{{ exam.question_count }}</strong></span>
       <span>⭐ نمره کل: <strong>{{ exam.total_points }}</strong></span>
-      <span>🎯 حد نصاب قبولی: <strong>{{ exam.pass_percentage }}٪</strong></span>
+      <span>🎯 حد نصاب قبولی: <strong><bdi class="percent">{{ exam.pass_percentage }}٪</bdi></strong></span>
       <span>👤 استاد: <strong>{{ exam.created_by.get_full_name|default:exam.created_by.username }}</strong></span>
       {% if exam.starts_at %}<span>شروع: <strong>{{ exam.starts_at|date:"Y/m/d H:i" }}</strong></span>{% endif %}
       {% if exam.ends_at %}<span>پایان: <strong>{{ exam.ends_at|date:"Y/m/d H:i" }}</strong></span>{% endif %}
@@ -57,7 +57,7 @@
         <td>{{ attempt.started_at|date:"Y/m/d H:i" }}</td>
         <td>{{ attempt.get_status_display }}</td>
         <td>{% if attempt.is_finished %}{{ attempt.score }} از {{ attempt.total_score }}{% else %}—{% endif %}</td>
-        <td>{% if attempt.is_finished %}{{ attempt.percentage|floatformat:1 }}٪{% else %}—{% endif %}</td>
+        <td>{% if attempt.is_finished %}<bdi class="percent">{{ attempt.percentage|floatformat:1 }}٪</bdi>{% else %}—{% endif %}</td>
         <td>{% if attempt.is_finished %}<a href="{% url 'attempt_result' attempt.pk %}">مشاهده نتیجه</a>{% endif %}</td>
       </tr>
     {% endfor %}

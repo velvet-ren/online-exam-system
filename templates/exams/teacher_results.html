@@ -11,9 +11,9 @@
 
 <section class="stats-grid">
   <div class="stat-card"><strong>{{ total }}</strong><span>شرکت‌کننده</span></div>
-  <div class="stat-card"><strong>{{ average|floatformat:1 }}٪</strong><span>میانگین درصد</span></div>
+  <div class="stat-card"><strong><bdi class="percent">{{ average|floatformat:1 }}٪</bdi></strong><span>میانگین درصد</span></div>
   <div class="stat-card"><strong>{{ passed }}</strong><span>قبول‌شده</span></div>
-  <div class="stat-card"><strong>{{ pass_rate }}٪</strong><span>نرخ قبولی</span></div>
+  <div class="stat-card"><strong><bdi class="percent">{{ pass_rate }}٪</bdi></strong><span>نرخ قبولی</span></div>
 </section>
 
 <section class="card table-card">
@@ -24,7 +24,7 @@
     <tbody>{% for attempt in attempts %}
       <tr><td>{{ forloop.counter }}</td>
       <td>{{ attempt.student.get_full_name|default:"—" }}</td><td>{{ attempt.student.username }}</td>
-      <td>{{ attempt.score }} از {{ attempt.total_score }}</td><td>{{ attempt.percentage|floatformat:1 }}٪</td>
+      <td>{{ attempt.score }} از {{ attempt.total_score }}</td><td><bdi class="percent">{{ attempt.percentage|floatformat:1 }}٪</bdi></td>
       <td><span class="pill {% if attempt.passed %}pill-success{% else %}pill-danger{% endif %}">{% if attempt.passed %}قبول{% else %}مردود{% endif %}</span></td>
       <td>{{ attempt.submitted_at|date:"Y/m/d H:i" }}</td>
       <td><a href="{% url 'attempt_result' attempt.pk %}">جزئیات</a></td></tr>
@@ -41,7 +41,7 @@
       <div class="analysis-text"><strong>{{ forloop.counter }}. {{ stat.question.text|truncatechars:90 }}</strong>
       <span>{{ stat.correct }} پاسخ درست از {{ stat.answered }} پاسخ</span></div>
       <div class="analysis-bar"><span style="width: {{ stat.rate }}%"></span></div>
-      <strong>{{ stat.rate }}٪</strong>
+      <strong><bdi class="percent">{{ stat.rate }}٪</bdi></strong>
     </div>
   {% empty %}<p class="muted">سؤالی وجود ندارد.</p>{% endfor %}
 </section>

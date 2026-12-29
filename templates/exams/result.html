@@ -11,7 +11,7 @@
     </span>
   </div>
   <div class="score-ring" style="--score: {{ attempt.percentage|floatformat:0 }}">
-    <strong>{{ attempt.percentage|floatformat:1 }}٪</strong>
+    <strong><bdi class="percent">{{ attempt.percentage|floatformat:1 }}٪</bdi></strong>
     <span>{{ attempt.score }} از {{ attempt.total_score }}</span>
   </div>
 </section>
@@ -19,7 +19,7 @@
 <section class="stats-grid">
   <div class="stat-card"><strong>{{ correct_count }}</strong><span>پاسخ درست</span></div>
   <div class="stat-card"><strong>{{ review|length }}</strong><span>کل سؤال‌ها</span></div>
-  <div class="stat-card"><strong>{{ exam.pass_percentage }}٪</strong><span>حد نصاب قبولی</span></div>
+  <div class="stat-card"><strong><bdi class="percent">{{ exam.pass_percentage }}٪</bdi></strong><span>حد نصاب قبولی</span></div>
   <div class="stat-card"><strong>{{ attempt.submitted_at|date:"H:i" }}</strong><span>ساعت ثبت</span></div>
 </section>
 

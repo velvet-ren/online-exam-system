@@ -23,6 +23,18 @@ def get_profile(user):
     return profile
 
 
+def ordered_questions(attempt):
+    """Questions in the order this student sees them.
+
+    The shuffle is seeded by the attempt id, so the exam page and the
+    result review always agree on the order without storing it.
+    """
+    questions = list(attempt.exam.questions.all())
+    if attempt.exam.shuffle_questions:
+        random.Random(attempt.pk * 7919).shuffle(questions)
+    return questions
+
+
 def teacher_required(view_func):
     @wraps(view_func)
     @login_required
@@ -217,9 +229,7 @@ def take_exam(request, attempt_id):
         messages.warning(request, "زمان آزمون تمام شد و پاسخ‌های ذخیره‌شده ثبت شدند.")
         return redirect("attempt_result", attempt_id=attempt.pk)
 
-    questions = list(attempt.exam.questions.all())
-    if attempt.exam.shuffle_questions:
-        random.Random(attempt.pk * 7919).shuffle(questions)
+    questions = ordered_questions(attempt)
     saved = {
         answer.question_id: answer.selected_option
         for answer in attempt.answers.all()
@@ -305,7 +315,7 @@ def attempt_result(request, attempt_id):
         for answer in attempt.answers.select_related("question")
     }
     review = []
-    for question in attempt.exam.questions.all():
+    for question in ordered_questions(attempt):
         answer = answers.get(question.id)
         review.append({"question": question, "answer": answer})
     correct_count = sum(1 for item in review if item["answer"] and item["answer"].is_correct)

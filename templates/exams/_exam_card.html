@@ -8,7 +8,7 @@
   <div class="meta-grid">
     <span>⏱ {{ exam.duration_minutes }} دقیقه</span>
     <span>📝 {{ exam.question_count }} سؤال</span>
-    <span>🎯 قبولی از {{ exam.pass_percentage }}٪</span>
+    <span>🎯 قبولی از <bdi class="percent">{{ exam.pass_percentage }}٪</bdi></span>
   </div>
   <div class="card-actions">
     <a class="btn btn-outline" href="{% url 'exam_detail' exam.pk %}">جزئیات آزمون</a>

@@ -8,7 +8,7 @@
 <section class="stats-grid">
   <div class="stat-card"><strong>{{ exam_count }}</strong><span>آزمون ساخته‌شده</span></div>
   <div class="stat-card"><strong>{{ attempt_count }}</strong><span>شرکت ثبت‌شده</span></div>
-  <div class="stat-card"><strong>{{ average|floatformat:1 }}٪</strong><span>میانگین درصد دانشجویان</span></div>
+  <div class="stat-card"><strong><bdi class="percent">{{ average|floatformat:1 }}٪</bdi></strong><span>میانگین درصد دانشجویان</span></div>
   <div class="stat-card"><strong>{{ exams|length }}</strong><span>آزمون اخیر</span></div>
 </section>
 
@@ -42,7 +42,7 @@
     <thead><tr><th>دانشجو</th><th>آزمون</th><th>درصد</th><th>وضعیت</th><th></th></tr></thead>
     <tbody>{% for attempt in recent_attempts %}
       <tr><td>{{ attempt.student.get_full_name|default:attempt.student.username }}</td><td>{{ attempt.exam.title }}</td>
-      <td>{{ attempt.percentage|floatformat:1 }}٪</td>
+      <td><bdi class="percent">{{ attempt.percentage|floatformat:1 }}٪</bdi></td>
       <td><span class="pill {% if attempt.passed %}pill-success{% else %}pill-danger{% endif %}">{% if attempt.passed %}قبول{% else %}مردود{% endif %}</span></td>
       <td><a href="{% url 'attempt_result' attempt.pk %}">مشاهده</a></td></tr>
     {% endfor %}</tbody>

@@ -1,3 +1,11 @@
+/* Vazirmatn (self-hosted, SIL OFL 1.1 — see ../fonts/OFL.txt) */
+@font-face{
+  font-family:"Vazirmatn";
+  src:url("../fonts/Vazirmatn-Variable.woff2") format("woff2-variations");
+  font-weight:100 900;
+  font-style:normal;
+  font-display:swap;
+}
 :root{
   --bg:#f7f7f5; --surface:#fff; --text:#171717; --muted:#6b7280; --border:#e7e5e0;
   --primary:#4f46e5; --primary-dark:#4338ca; --primary-soft:#eef2ff;
@@ -7,7 +15,8 @@
 }
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
-body{margin:0;background:var(--bg);color:var(--text);font-family:Tahoma,Arial,sans-serif;line-height:1.8}
+body{margin:0;background:var(--bg);color:var(--text);font-family:"Vazirmatn",Tahoma,Arial,sans-serif;line-height:1.8}
+.percent{unicode-bidi:isolate;white-space:nowrap}
 a{color:var(--primary);text-decoration:none}
 a:hover{text-decoration:underline}
 .container{width:min(1180px,calc(100% - 32px));margin-inline:auto}
@@ -18,7 +27,8 @@ a:hover{text-decoration:underline}
 .brand:hover{text-decoration:none}
 .brand-mark{width:38px;height:38px;display:grid;place-items:center;border-radius:12px;background:var(--primary);color:#fff;font-size:20px}
 .main-nav{display:flex;align-items:center;gap:18px}
-.main-nav a{color:var(--text);font-size:14px}
+.main-nav a{font-size:14px}
+.main-nav a:not(.btn){color:var(--text)}
 .nav-user{color:var(--muted);font-size:13px;border-inline-start:1px solid var(--border);padding-inline-start:16px}
 .nav-toggle{display:none;border:1px solid var(--border);background:#fff;border-radius:10px;padding:6px 12px;font-size:20px}
 .inline-form{display:inline}

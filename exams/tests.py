@@ -161,3 +161,36 @@ class ExamSystemTests(TestCase):
         response = self.client.get(reverse("teacher_exam_export_csv", args=[self.exam.pk]))
         self.assertEqual(response.status_code, 200)
         self.assertIn("student", response.content.decode("utf-8-sig"))
+
+    def test_nav_hides_my_results_for_teacher(self):
+        self.client.force_login(self.teacher)
+        self.assertNotContains(
+            self.client.get(reverse("dashboard")), reverse("my_results")
+        )
+        self.client.logout()
+        self.client.force_login(self.student)
+        self.assertContains(
+            self.client.get(reverse("dashboard")), reverse("my_results")
+        )
+
+    def test_review_order_matches_exam_order(self):
+        for index in range(3, 9):
+            Question.objects.create(
+                exam=self.exam,
+                text=f"سؤال {index}؟",
+                option_a="۱",
+                option_b="۲",
+                option_c="۳",
+                option_d="۴",
+                correct_option="A",
+                order=index,
+            )
+        self.client.force_login(self.student)
+        self.client.post(reverse("start_exam", args=[self.exam.pk]))
+        attempt = Attempt.objects.get(student=self.student, exam=self.exam)
+        take = self.client.get(reverse("take_exam", args=[attempt.pk]))
+        seen_order = [question.pk for question in take.context["questions"]]
+        self.client.post(reverse("submit_exam", args=[attempt.pk]), {})
+        result = self.client.get(reverse("attempt_result", args=[attempt.pk]))
+        review_order = [item["question"].pk for item in result.context["review"]]
+        self.assertEqual(review_order, seen_order)

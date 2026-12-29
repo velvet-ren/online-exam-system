@@ -13,7 +13,7 @@
 {% endif %}
 <section class="stats-grid">
   <div class="stat-card"><strong>{{ finished_count }}</strong><span>آزمون انجام‌شده</span></div>
-  <div class="stat-card"><strong>{{ average|floatformat:1 }}٪</strong><span>میانگین درصد</span></div>
+  <div class="stat-card"><strong><bdi class="percent">{{ average|floatformat:1 }}٪</bdi></strong><span>میانگین درصد</span></div>
   <div class="stat-card"><strong>{{ passed_count }}</strong><span>آزمون قبول‌شده</span></div>
   <div class="stat-card"><strong>{{ available_exams|length }}</strong><span>آزمون فعال</span></div>
 </section>
@@ -29,7 +29,7 @@
     <thead><tr><th>آزمون</th><th>نمره</th><th>درصد</th><th>وضعیت</th><th></th></tr></thead>
     <tbody>{% for attempt in recent_attempts %}
       <tr><td>{{ attempt.exam.title }}</td><td>{{ attempt.score }} از {{ attempt.total_score }}</td>
-      <td>{{ attempt.percentage|floatformat:1 }}٪</td>
+      <td><bdi class="percent">{{ attempt.percentage|floatformat:1 }}٪</bdi></td>
       <td><span class="pill {% if attempt.passed %}pill-success{% else %}pill-danger{% endif %}">{% if attempt.passed %}قبول{% else %}مردود{% endif %}</span></td>
       <td><a href="{% url 'attempt_result' attempt.pk %}">جزئیات</a></td></tr>
     {% endfor %}</tbody>
