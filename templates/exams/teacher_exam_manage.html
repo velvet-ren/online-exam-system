@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}مدیریت {{ exam.title }}{% endblock %}
+{% block content %}
+<section class="page-head">
+  <div>
+    <span class="badge">{{ exam.subject }}</span>
+    <h1>{{ exam.title }}</h1>
+    <p class="muted">وضعیت: {{ exam.status_label }} — {{ exam.question_count }} سؤال — {{ attempt_count }} شرکت ثبت‌شده — میانگین {{ average|floatformat:1 }}٪</p>
+  </div>
+  <div class="head-actions">
+    <a class="btn btn-outline" href="{% url 'exam_detail' exam.pk %}">پیش‌نمایش</a>
+    <a class="btn btn-outline" href="{% url 'teacher_exam_edit' exam.pk %}">ویرایش</a>
+    <a class="btn btn-outline" href="{% url 'teacher_exam_results' exam.pk %}">نتایج و آمار</a>
+    <form method="post" action="{% url 'teacher_exam_toggle_publish' exam.pk %}" class="inline-form">
+      {% csrf_token %}
+      <button class="btn btn-primary" type="submit">{% if exam.is_published %}خروج از انتشار{% else %}انتشار آزمون{% endif %}</button>
+    </form>
+  </div>
+</section>
+
+<section class="card table-card">
+  <div class="section-head compact">
+    <h2>سؤال‌ها</h2>
+    <a class="btn btn-primary btn-small" href="{% url 'teacher_question_create' exam.pk %}">+ افزودن سؤال</a>
+  </div>
+  {% if questions %}
+  <div class="question-admin-list">
+    {% for question in questions %}
+      <article class="question-admin-item">
+        <div>
+          <strong>{{ forloop.counter }}. {{ question.text }}</strong>
+          <p class="muted">پاسخ درست: {{ question.correct_text }} — {{ question.points }} نمره — {{ question.get_difficulty_display }}</p>
+        </div>
+        <div class="row-actions">
+          <a href="{% url 'teacher_question_edit' question.pk %}">ویرایش</a>
+          <form method="post" action="{% url 'teacher_question_delete' question.pk %}" data-confirm="این سؤال حذف شود؟">
+            {% csrf_token %}<button class="link-danger" type="submit">حذف</button>
+          </form>
+        </div>
+      </article>
+    {% endfor %}
+  </div>
+  {% else %}
+    <div class="empty-state">هنوز سؤالی اضافه نشده است.</div>
+  {% endif %}
+</section>
+
+<section class="danger-zone card">
+  <div><h2>حذف آزمون</h2><p class="muted">با حذف آزمون، سؤال‌ها و نتایج آن هم حذف می‌شوند.</p></div>
+  <form method="post" action="{% url 'teacher_exam_delete' exam.pk %}" data-confirm="آزمون و همه نتایج آن حذف شود؟">
+    {% csrf_token %}<button class="btn btn-danger" type="submit">حذف آزمون</button>
+  </form>
+</section>
+{% endblock %}

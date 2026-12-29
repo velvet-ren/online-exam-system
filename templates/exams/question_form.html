@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}{{ title }} | {{ exam.title }}{% endblock %}
+{% block content %}
+<section class="form-page card">
+  <span class="badge">{{ exam.title }}</span>
+  <h1>{{ title }}</h1>
+  <form method="post" class="form-grid">
+    {% csrf_token %}
+    {% for field in form %}
+      <label class="{% if field.name == 'text' or field.name == 'explanation' %}span-2{% endif %}">
+        {{ field.label }}{{ field }}
+        {% for error in field.errors %}<small class="field-error">{{ error }}</small>{% endfor %}
+      </label>
+    {% endfor %}
+    <div class="form-actions span-2">
+      <button class="btn btn-primary" type="submit">ذخیره سؤال</button>
+      <button class="btn btn-outline" type="submit" name="save_and_add" value="1">ذخیره و افزودن سؤال بعدی</button>
+      <a class="btn btn-ghost" href="{% url 'teacher_exam_manage' exam.pk %}">بازگشت</a>
+    </div>
+  </form>
+</section>
+{% endblock %}

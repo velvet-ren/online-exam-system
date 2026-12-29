@@ -1,0 +1,16 @@
+<article class="card exam-card">
+  <div class="card-top">
+    <span class="badge">{{ exam.subject }}</span>
+    <span class="status status-{{ exam.status_label }}">{{ exam.status_label }}</span>
+  </div>
+  <h3><a href="{% url 'exam_detail' exam.pk %}">{{ exam.title }}</a></h3>
+  <p class="muted">{{ exam.description|default:"بدون توضیحات"|truncatechars:110 }}</p>
+  <div class="meta-grid">
+    <span>⏱ {{ exam.duration_minutes }} دقیقه</span>
+    <span>📝 {{ exam.question_count }} سؤال</span>
+    <span>🎯 قبولی از {{ exam.pass_percentage }}٪</span>
+  </div>
+  <div class="card-actions">
+    <a class="btn btn-outline" href="{% url 'exam_detail' exam.pk %}">جزئیات آزمون</a>
+  </div>
+</article>

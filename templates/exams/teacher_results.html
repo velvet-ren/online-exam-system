@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}نتایج {{ exam.title }}{% endblock %}
+{% block content %}
+<section class="page-head">
+  <div><h1>نتایج و آمار آزمون</h1><p class="muted">{{ exam.title }}</p></div>
+  <div class="head-actions">
+    <a class="btn btn-outline" href="{% url 'teacher_exam_manage' exam.pk %}">مدیریت آزمون</a>
+    <a class="btn btn-primary" href="{% url 'teacher_exam_export_csv' exam.pk %}">خروجی CSV</a>
+  </div>
+</section>
+
+<section class="stats-grid">
+  <div class="stat-card"><strong>{{ total }}</strong><span>شرکت‌کننده</span></div>
+  <div class="stat-card"><strong>{{ average|floatformat:1 }}٪</strong><span>میانگین درصد</span></div>
+  <div class="stat-card"><strong>{{ passed }}</strong><span>قبول‌شده</span></div>
+  <div class="stat-card"><strong>{{ pass_rate }}٪</strong><span>نرخ قبولی</span></div>
+</section>
+
+<section class="card table-card">
+  <h2>رتبه‌بندی دانشجویان</h2>
+  {% if attempts %}
+  <div class="table-wrap"><table>
+    <thead><tr><th>رتبه</th><th>دانشجو</th><th>نام کاربری</th><th>نمره</th><th>درصد</th><th>وضعیت</th><th>زمان ثبت</th><th></th></tr></thead>
+    <tbody>{% for attempt in attempts %}
+      <tr><td>{{ forloop.counter }}</td>
+      <td>{{ attempt.student.get_full_name|default:"—" }}</td><td>{{ attempt.student.username }}</td>
+      <td>{{ attempt.score }} از {{ attempt.total_score }}</td><td>{{ attempt.percentage|floatformat:1 }}٪</td>
+      <td><span class="pill {% if attempt.passed %}pill-success{% else %}pill-danger{% endif %}">{% if attempt.passed %}قبول{% else %}مردود{% endif %}</span></td>
+      <td>{{ attempt.submitted_at|date:"Y/m/d H:i" }}</td>
+      <td><a href="{% url 'attempt_result' attempt.pk %}">جزئیات</a></td></tr>
+    {% endfor %}</tbody>
+  </table></div>
+  {% else %}<div class="empty-state">هنوز نتیجه‌ای برای این آزمون ثبت نشده است.</div>{% endif %}
+</section>
+
+<section class="card">
+  <h2>تحلیل سؤال‌ها</h2>
+  <p class="muted">درصد پاسخ درست هر سؤال؛ سؤال‌های با درصد پایین نیاز به بازبینی یا آموزش بیشتر دارند.</p>
+  {% for stat in question_stats %}
+    <div class="analysis-row">
+      <div class="analysis-text"><strong>{{ forloop.counter }}. {{ stat.question.text|truncatechars:90 }}</strong>
+      <span>{{ stat.correct }} پاسخ درست از {{ stat.answered }} پاسخ</span></div>
+      <div class="analysis-bar"><span style="width: {{ stat.rate }}%"></span></div>
+      <strong>{{ stat.rate }}٪</strong>
+    </div>
+  {% empty %}<p class="muted">سؤالی وجود ندارد.</p>{% endfor %}
+</section>
+{% endblock %}

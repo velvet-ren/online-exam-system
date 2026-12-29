@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}سامانه آزمون آنلاین{% endblock %}
+{% block content %}
+<section class="hero">
+  <div>
+    <span class="eyebrow">پلتفرم دانشگاهی آزمون آنلاین</span>
+    <h1>آزمون بگیرید، پاسخ دهید،<br>همان لحظه نتیجه را ببینید.</h1>
+    <p>یک سامانه تمیز و سریع برای ساخت آزمون توسط استاد، شرکت دانشجو با تایمر و ذخیره خودکار پاسخ‌ها، نمره‌دهی فوری و گزارش‌گیری کامل.</p>
+    <div class="hero-actions">
+      <a class="btn btn-primary btn-large" href="{% url 'exam_list' %}">مشاهده آزمون‌ها</a>
+      {% if not user.is_authenticated %}
+        <a class="btn btn-outline btn-large" href="{% url 'register' %}">ساخت حساب</a>
+      {% else %}
+        <a class="btn btn-outline btn-large" href="{% url 'dashboard' %}">رفتن به داشبورد</a>
+      {% endif %}
+    </div>
+  </div>
+  <div class="hero-panel">
+    <div class="mini-row"><span>ذخیره خودکار پاسخ‌ها</span><strong>فعال</strong></div>
+    <div class="mini-row"><span>تایمر سمت سرور</span><strong>دقیق</strong></div>
+    <div class="mini-row"><span>نمره‌دهی</span><strong>فوری</strong></div>
+    <div class="mini-row"><span>گزارش استاد</span><strong>CSV + آمار</strong></div>
+  </div>
+</section>
+
+<section class="stats-grid">
+  <div class="stat-card"><strong>{{ stats.exams }}</strong><span>آزمون منتشرشده</span></div>
+  <div class="stat-card"><strong>{{ stats.questions }}</strong><span>سؤال</span></div>
+  <div class="stat-card"><strong>{{ stats.attempts }}</strong><span>آزمون ثبت‌شده</span></div>
+  <div class="stat-card"><strong>{{ stats.students }}</strong><span>دانشجو</span></div>
+</section>
+
+<section class="section-head">
+  <div>
+    <h2>آخرین آزمون‌ها</h2>
+    <p class="muted">آزمون‌های منتشرشده اخیر</p>
+  </div>
+  <a class="btn btn-ghost" href="{% url 'exam_list' %}">همه آزمون‌ها ←</a>
+</section>
+
+{% if exams %}
+  <section class="cards-grid">
+    {% for exam in exams %}{% include "exams/_exam_card.html" %}{% endfor %}
+  </section>
+{% else %}
+  <div class="empty-state">هنوز آزمونی منتشر نشده است.</div>
+{% endif %}
+
+<section class="features-grid">
+  <article class="feature"><h3>برای استاد</h3><p>ساخت آزمون و سؤال، زمان‌بندی، انتشار، مشاهده آمار هر سؤال و خروجی CSV نمرات.</p></article>
+  <article class="feature"><h3>برای دانشجو</h3><p>تایمر، ذخیره خودکار، ادامه آزمون نیمه‌کاره، نتیجه فوری و مرور پاسخ‌ها با توضیح.</p></article>
+  <article class="feature"><h3>امن و دقیق</h3><p>پاسخ درست تا قبل از ثبت آزمون به مرورگر ارسال نمی‌شود و مهلت آزمون سمت سرور کنترل می‌شود.</p></article>
+</section>
+{% endblock %}

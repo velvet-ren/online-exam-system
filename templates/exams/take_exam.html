@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}{{ exam.title }} | در حال برگزاری{% endblock %}
+{% block content %}
+<section class="exam-shell"
+         data-exam-shell
+         data-remaining="{{ attempt.remaining_seconds }}"
+         data-autosave-url="{% url 'autosave_answer' attempt.pk %}"
+         data-total="{{ questions|length }}">
+  <div class="exam-toolbar card">
+    <div>
+      <span class="badge">{{ exam.subject }}</span>
+      <h1>{{ exam.title }}</h1>
+      <p class="muted" data-save-status>پاسخ‌ها به‌صورت خودکار ذخیره می‌شوند.</p>
+    </div>
+    <div class="timer-box">
+      <span>زمان باقی‌مانده</span>
+      <strong data-timer>--:--</strong>
+    </div>
+  </div>
+
+  <div class="progress-wrap" aria-label="پیشرفت پاسخ‌گویی">
+    <div class="progress-bar"><span data-progress-bar></span></div>
+    <span data-progress-text>{{ answered_count }} از {{ questions|length }} سؤال پاسخ داده شده</span>
+  </div>
+
+  <form method="post" action="{% url 'submit_exam' attempt.pk %}" data-exam-form>
+    {% csrf_token %}
+    {% for question in questions %}
+      <article class="card question-card" data-question-card>
+        <div class="question-head">
+          <h2>سؤال {{ forloop.counter }}</h2>
+          <span class="pill">{{ question.points }} نمره — {{ question.get_difficulty_display }}</span>
+        </div>
+        <p class="question-text">{{ question.text|linebreaksbr }}</p>
+        <div class="options-list">
+          {% for key, text in question.options %}
+            <label class="option-item">
+              <input type="radio"
+                     name="question_{{ question.id }}"
+                     value="{{ key }}"
+                     data-question-id="{{ question.id }}"
+                     {% if question.saved_option == key %}checked{% endif %}>
+              <span class="option-key">{{ forloop.counter }}</span>
+              <span>{{ text }}</span>
+            </label>
+          {% endfor %}
+        </div>
+      </article>
+    {% endfor %}
+    <div class="submit-bar card">
+      <span class="muted">بعد از ثبت نهایی، امکان تغییر پاسخ‌ها وجود ندارد.</span>
+      <button class="btn btn-primary btn-large" type="submit" data-submit-button>ثبت نهایی آزمون</button>
+    </div>
+  </form>
+</section>
+{% endblock %}
+{% block extra_scripts %}
+<script src="{% static 'js/exam.js' %}"></script>
+{% endblock %}

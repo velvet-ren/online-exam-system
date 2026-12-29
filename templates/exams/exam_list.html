@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}آزمون‌ها | سامانه آزمون آنلاین{% endblock %}
+{% block content %}
+<section class="page-head">
+  <div><h1>آزمون‌ها</h1><p class="muted">جست‌وجو کنید و آزمون موردنظر را انتخاب کنید.</p></div>
+</section>
+<form class="filter-bar" method="get">
+  <input class="form-control" type="search" name="q" value="{{ query }}" placeholder="جست‌وجو در عنوان، درس یا توضیحات...">
+  <select class="form-control" name="subject">
+    <option value="">همه درس‌ها</option>
+    {% for item in subjects %}
+      <option value="{{ item }}" {% if subject == item %}selected{% endif %}>{{ item }}</option>
+    {% endfor %}
+  </select>
+  <button class="btn btn-primary" type="submit">جست‌وجو</button>
+  {% if query or subject %}<a class="btn btn-ghost" href="{% url 'exam_list' %}">حذف فیلتر</a>{% endif %}
+</form>
+
+{% if page.object_list %}
+  <section class="cards-grid">
+    {% for exam in page %}{% include "exams/_exam_card.html" %}{% endfor %}
+  </section>
+  {% if page.has_other_pages %}
+    <nav class="pagination">
+      {% if page.has_previous %}<a href="?page={{ page.previous_page_number }}&q={{ query }}&subject={{ subject }}">قبلی</a>{% endif %}
+      <span>صفحه {{ page.number }} از {{ page.paginator.num_pages }}</span>
+      {% if page.has_next %}<a href="?page={{ page.next_page_number }}&q={{ query }}&subject={{ subject }}">بعدی</a>{% endif %}
+    </nav>
+  {% endif %}
+{% else %}
+  <div class="empty-state">آزمونی با این مشخصات پیدا نشد.</div>
+{% endif %}
+{% endblock %}

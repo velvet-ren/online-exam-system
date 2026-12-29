@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}{{ exam.title }} | سامانه آزمون آنلاین{% endblock %}
+{% block content %}
+<section class="detail-layout">
+  <article class="card detail-main">
+    <div class="card-top">
+      <span class="badge">{{ exam.subject }}</span>
+      <span class="status">{{ exam.status_label }}</span>
+    </div>
+    <h1>{{ exam.title }}</h1>
+    <p>{{ exam.description|default:"برای این آزمون توضیحی ثبت نشده است." }}</p>
+    <h3>راهنمای آزمون</h3>
+    <p class="muted">{{ exam.instructions|linebreaksbr }}</p>
+    <div class="meta-grid meta-grid-large">
+      <span>⏱ مدت: <strong>{{ exam.duration_minutes }} دقیقه</strong></span>
+      <span>📝 تعداد سؤال: <strong>{{ exam.question_count }}</strong></span>
+      <span>⭐ نمره کل: <strong>{{ exam.total_points }}</strong></span>
+      <span>🎯 حد نصاب قبولی: <strong>{{ exam.pass_percentage }}٪</strong></span>
+      <span>👤 استاد: <strong>{{ exam.created_by.get_full_name|default:exam.created_by.username }}</strong></span>
+      {% if exam.starts_at %}<span>شروع: <strong>{{ exam.starts_at|date:"Y/m/d H:i" }}</strong></span>{% endif %}
+      {% if exam.ends_at %}<span>پایان: <strong>{{ exam.ends_at|date:"Y/m/d H:i" }}</strong></span>{% endif %}
+    </div>
+  </article>
+
+  <aside class="card detail-side">
+    <h2>شروع آزمون</h2>
+    {% if active_attempt %}
+      <p class="muted">یک آزمون نیمه‌کاره دارید و می‌توانید ادامه دهید.</p>
+      <a class="btn btn-primary btn-block" href="{% url 'take_exam' active_attempt.pk %}">ادامه آزمون</a>
+    {% elif exam.is_open %}
+      {% if user.is_authenticated %}
+        <form method="post" action="{% url 'start_exam' exam.pk %}">
+          {% csrf_token %}
+          <button class="btn btn-primary btn-block" type="submit">شروع آزمون</button>
+        </form>
+      {% else %}
+        <p class="muted">برای شرکت در آزمون ابتدا وارد شوید.</p>
+        <a class="btn btn-primary btn-block" href="{% url 'login' %}?next={{ request.path }}">ورود و شرکت در آزمون</a>
+      {% endif %}
+    {% else %}
+      <div class="alert alert-warning">این آزمون در حال حاضر قابل شروع نیست.</div>
+    {% endif %}
+    {% if is_owner %}
+      <a class="btn btn-outline btn-block" href="{% url 'teacher_exam_manage' exam.pk %}">مدیریت آزمون</a>
+    {% endif %}
+  </aside>
+</section>
+
+{% if my_attempts %}
+<section class="card table-card">
+  <h2>تلاش‌های قبلی شما</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>تاریخ شروع</th><th>وضعیت</th><th>نمره</th><th>درصد</th><th></th></tr></thead>
+    <tbody>
+    {% for attempt in my_attempts %}
+      <tr>
+        <td>{{ attempt.started_at|date:"Y/m/d H:i" }}</td>
+        <td>{{ attempt.get_status_display }}</td>
+        <td>{% if attempt.is_finished %}{{ attempt.score }} از {{ attempt.total_score }}{% else %}—{% endif %}</td>
+        <td>{% if attempt.is_finished %}{{ attempt.percentage|floatformat:1 }}٪{% else %}—{% endif %}</td>
+        <td>{% if attempt.is_finished %}<a href="{% url 'attempt_result' attempt.pk %}">مشاهده نتیجه</a>{% endif %}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+</section>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}داشبورد استاد{% endblock %}
+{% block content %}
+<section class="page-head">
+  <div><h1>داشبورد استاد</h1><p class="muted">آزمون‌ها و عملکرد دانشجویان را مدیریت کنید.</p></div>
+  <a class="btn btn-primary" href="{% url 'teacher_exam_create' %}">+ ساخت آزمون جدید</a>
+</section>
+<section class="stats-grid">
+  <div class="stat-card"><strong>{{ exam_count }}</strong><span>آزمون ساخته‌شده</span></div>
+  <div class="stat-card"><strong>{{ attempt_count }}</strong><span>شرکت ثبت‌شده</span></div>
+  <div class="stat-card"><strong>{{ average|floatformat:1 }}٪</strong><span>میانگین درصد دانشجویان</span></div>
+  <div class="stat-card"><strong>{{ exams|length }}</strong><span>آزمون اخیر</span></div>
+</section>
+
+<section class="card table-card">
+  <h2>آزمون‌های من</h2>
+  {% if exams %}
+  <div class="table-wrap"><table>
+    <thead><tr><th>عنوان</th><th>درس</th><th>سؤال</th><th>شرکت‌کننده</th><th>وضعیت</th><th>عملیات</th></tr></thead>
+    <tbody>{% for exam in exams %}
+      <tr>
+        <td><a href="{% url 'teacher_exam_manage' exam.pk %}">{{ exam.title }}</a></td>
+        <td>{{ exam.subject }}</td><td>{{ exam.questions_count }}</td><td>{{ exam.attempts_count }}</td>
+        <td><span class="pill">{{ exam.status_label }}</span></td>
+        <td class="row-actions">
+          <a href="{% url 'teacher_exam_manage' exam.pk %}">مدیریت</a>
+          <a href="{% url 'teacher_exam_results' exam.pk %}">نتایج</a>
+          <a href="{% url 'teacher_exam_edit' exam.pk %}">ویرایش</a>
+        </td>
+      </tr>
+    {% endfor %}</tbody>
+  </table></div>
+  {% else %}
+    <div class="empty-state">هنوز آزمونی نساخته‌اید. <a href="{% url 'teacher_exam_create' %}">اولین آزمون را بسازید.</a></div>
+  {% endif %}
+</section>
+
+<section class="card table-card">
+  <h2>آخرین شرکت‌ها</h2>
+  {% if recent_attempts %}
+  <div class="table-wrap"><table>
+    <thead><tr><th>دانشجو</th><th>آزمون</th><th>درصد</th><th>وضعیت</th><th></th></tr></thead>
+    <tbody>{% for attempt in recent_attempts %}
+      <tr><td>{{ attempt.student.get_full_name|default:attempt.student.username }}</td><td>{{ attempt.exam.title }}</td>
+      <td>{{ attempt.percentage|floatformat:1 }}٪</td>
+      <td><span class="pill {% if attempt.passed %}pill-success{% else %}pill-danger{% endif %}">{% if attempt.passed %}قبول{% else %}مردود{% endif %}</span></td>
+      <td><a href="{% url 'attempt_result' attempt.pk %}">مشاهده</a></td></tr>
+    {% endfor %}</tbody>
+  </table></div>
+  {% else %}<p class="muted">هنوز دانشجویی در آزمون‌ها شرکت نکرده است.</p>{% endif %}
+</section>
+{% endblock %}

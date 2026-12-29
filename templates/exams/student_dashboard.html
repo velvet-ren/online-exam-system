@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}داشبورد دانشجو{% endblock %}
+{% block content %}
+<section class="page-head">
+  <div><h1>سلام، {{ user.get_full_name|default:user.username }}</h1><p class="muted">داشبورد دانشجو</p></div>
+  <a class="btn btn-primary" href="{% url 'exam_list' %}">مشاهده آزمون‌ها</a>
+</section>
+{% if in_progress %}
+  <div class="alert alert-warning continue-alert">
+    <span>آزمون «{{ in_progress.exam.title }}» نیمه‌کاره مانده است.</span>
+    <a class="btn btn-primary btn-small" href="{% url 'take_exam' in_progress.pk %}">ادامه آزمون</a>
+  </div>
+{% endif %}
+<section class="stats-grid">
+  <div class="stat-card"><strong>{{ finished_count }}</strong><span>آزمون انجام‌شده</span></div>
+  <div class="stat-card"><strong>{{ average|floatformat:1 }}٪</strong><span>میانگین درصد</span></div>
+  <div class="stat-card"><strong>{{ passed_count }}</strong><span>آزمون قبول‌شده</span></div>
+  <div class="stat-card"><strong>{{ available_exams|length }}</strong><span>آزمون فعال</span></div>
+</section>
+<section class="section-head"><h2>آزمون‌های فعال</h2></section>
+{% if available_exams %}
+  <section class="cards-grid">{% for exam in available_exams %}{% include "exams/_exam_card.html" %}{% endfor %}</section>
+{% else %}<div class="empty-state">در حال حاضر آزمون فعالی وجود ندارد.</div>{% endif %}
+
+<section class="card table-card">
+  <div class="section-head compact"><h2>آخرین نتایج</h2><a href="{% url 'my_results' %}">همه نتایج</a></div>
+  {% if recent_attempts %}
+  <div class="table-wrap"><table>
+    <thead><tr><th>آزمون</th><th>نمره</th><th>درصد</th><th>وضعیت</th><th></th></tr></thead>
+    <tbody>{% for attempt in recent_attempts %}
+      <tr><td>{{ attempt.exam.title }}</td><td>{{ attempt.score }} از {{ attempt.total_score }}</td>
+      <td>{{ attempt.percentage|floatformat:1 }}٪</td>
+      <td><span class="pill {% if attempt.passed %}pill-success{% else %}pill-danger{% endif %}">{% if attempt.passed %}قبول{% else %}مردود{% endif %}</span></td>
+      <td><a href="{% url 'attempt_result' attempt.pk %}">جزئیات</a></td></tr>
+    {% endfor %}</tbody>
+  </table></div>
+  {% else %}<p class="muted">هنوز نتیجه‌ای ثبت نشده است.</p>{% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}پروفایل{% endblock %}
+{% block content %}
+<section class="auth-wrap">
+  <div class="card auth-card">
+    <h1>پروفایل</h1>
+    <p class="muted">نام کاربری: {{ user.username }} — نقش: {{ profile.get_role_display }}</p>
+    <form method="post" class="form-stack">
+      {% csrf_token %}
+      {% for field in form %}
+        <label>{{ field.label }}{{ field }}{% for error in field.errors %}<small class="field-error">{{ error }}</small>{% endfor %}</label>
+      {% endfor %}
+      <button class="btn btn-primary btn-block" type="submit">ذخیره تغییرات</button>
+    </form>
+  </div>
+</section>
+{% endblock %}

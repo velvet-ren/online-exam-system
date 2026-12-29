@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}نتایج من{% endblock %}
+{% block content %}
+<section class="page-head"><div><h1>نتایج من</h1><p class="muted">سابقه آزمون‌های ثبت‌شده شما</p></div></section>
+<section class="card table-card">
+  {% if page.object_list %}
+  <div class="table-wrap"><table>
+    <thead><tr><th>آزمون</th><th>درس</th><th>تاریخ ثبت</th><th>نمره</th><th>درصد</th><th>وضعیت</th><th></th></tr></thead>
+    <tbody>{% for attempt in page %}
+      <tr><td>{{ attempt.exam.title }}</td><td>{{ attempt.exam.subject }}</td>
+      <td>{{ attempt.submitted_at|date:"Y/m/d H:i" }}</td><td>{{ attempt.score }} از {{ attempt.total_score }}</td>
+      <td>{{ attempt.percentage|floatformat:1 }}٪</td>
+      <td><span class="pill {% if attempt.passed %}pill-success{% else %}pill-danger{% endif %}">{% if attempt.passed %}قبول{% else %}مردود{% endif %}</span></td>
+      <td><a href="{% url 'attempt_result' attempt.pk %}">مشاهده</a></td></tr>
+    {% endfor %}</tbody>
+  </table></div>
+  {% if page.has_other_pages %}
+    <nav class="pagination">
+      {% if page.has_previous %}<a href="?page={{ page.previous_page_number }}">قبلی</a>{% endif %}
+      <span>صفحه {{ page.number }} از {{ page.paginator.num_pages }}</span>
+      {% if page.has_next %}<a href="?page={{ page.next_page_number }}">بعدی</a>{% endif %}
+    </nav>
+  {% endif %}
+  {% else %}<div class="empty-state">هنوز نتیجه‌ای ثبت نشده است.</div>{% endif %}
+</section>
+{% endblock %}

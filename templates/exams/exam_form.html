@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<section class="form-page card">
+  <h1>{{ title }}</h1>
+  <p class="muted">اطلاعات آزمون را وارد کنید. بعد از ساخت می‌توانید سؤال‌ها را اضافه کنید.</p>
+  <form method="post" class="form-grid">
+    {% csrf_token %}
+    {% for field in form %}
+      <label class="{% if field.name == 'title' or field.name == 'description' or field.name == 'instructions' %}span-2{% endif %} {% if field.field.widget.input_type == 'checkbox' %}checkbox-label{% endif %}">
+        {% if field.field.widget.input_type == 'checkbox' %}
+          {{ field }} <span>{{ field.label }}</span>
+        {% else %}
+          {{ field.label }}{{ field }}
+        {% endif %}
+        {% for error in field.errors %}<small class="field-error">{{ error }}</small>{% endfor %}
+      </label>
+    {% endfor %}
+    <div class="form-actions span-2">
+      <button class="btn btn-primary" type="submit">ذخیره آزمون</button>
+      <a class="btn btn-ghost" href="{% url 'dashboard' %}">انصراف</a>
+    </div>
+  </form>
+</section>
+{% endblock %}

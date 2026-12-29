@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}نتیجه آزمون | {{ exam.title }}{% endblock %}
+{% block content %}
+<section class="result-hero card {% if attempt.passed %}result-pass{% else %}result-fail{% endif %}">
+  <div>
+    <span class="badge">{{ exam.subject }}</span>
+    <h1>{{ exam.title }}</h1>
+    <p>{{ attempt.student.get_full_name|default:attempt.student.username }} — {{ attempt.get_status_display }}</p>
+    <span class="pill {% if attempt.passed %}pill-success{% else %}pill-danger{% endif %}">
+      {% if attempt.passed %}قبول شدید{% else %}قبول نشدید{% endif %}
+    </span>
+  </div>
+  <div class="score-ring" style="--score: {{ attempt.percentage|floatformat:0 }}">
+    <strong>{{ attempt.percentage|floatformat:1 }}٪</strong>
+    <span>{{ attempt.score }} از {{ attempt.total_score }}</span>
+  </div>
+</section>
+
+<section class="stats-grid">
+  <div class="stat-card"><strong>{{ correct_count }}</strong><span>پاسخ درست</span></div>
+  <div class="stat-card"><strong>{{ review|length }}</strong><span>کل سؤال‌ها</span></div>
+  <div class="stat-card"><strong>{{ exam.pass_percentage }}٪</strong><span>حد نصاب قبولی</span></div>
+  <div class="stat-card"><strong>{{ attempt.submitted_at|date:"H:i" }}</strong><span>ساعت ثبت</span></div>
+</section>
+
+<div class="result-actions">
+  <a class="btn btn-outline" href="{% url 'exam_list' %}">بازگشت به آزمون‌ها</a>
+  <button class="btn btn-ghost" type="button" onclick="window.print()">چاپ نتیجه</button>
+</div>
+
+{% if show_answers %}
+  <section class="section-head"><h2>مرور پاسخ‌ها</h2></section>
+  {% for item in review %}
+    <article class="card review-card {% if item.answer and item.answer.is_correct %}review-correct{% else %}review-wrong{% endif %}">
+      <div class="question-head">
+        <h3>سؤال {{ forloop.counter }}</h3>
+        <span class="pill {% if item.answer and item.answer.is_correct %}pill-success{% else %}pill-danger{% endif %}">
+          {% if item.answer and item.answer.is_correct %}درست{% elif item.answer and item.answer.selected_option %}نادرست{% else %}بدون پاسخ{% endif %}
+        </span>
+      </div>
+      <p class="question-text">{{ item.question.text }}</p>
+      <div class="options-list review-options">
+        {% for key, text in item.question.options %}
+          <div class="option-item
+            {% if key == item.question.correct_option %}option-correct{% endif %}
+            {% if item.answer and key == item.answer.selected_option and not item.answer.is_correct %}option-wrong{% endif %}">
+            <span class="option-key">{{ forloop.counter }}</span><span>{{ text }}</span>
+            {% if key == item.question.correct_option %}<strong>پاسخ درست</strong>{% endif %}
+            {% if item.answer and key == item.answer.selected_option %}<strong>پاسخ شما</strong>{% endif %}
+          </div>
+        {% endfor %}
+      </div>
+      {% if item.question.explanation %}
+        <p class="explanation"><strong>توضیح:</strong> {{ item.question.explanation }}</p>
+      {% endif %}
+    </article>
+  {% endfor %}
+{% else %}
+  <div class="alert alert-info">نمایش پاسخ‌های درست برای این آزمون فعال نیست.</div>
+{% endif %}
+{% endblock %}

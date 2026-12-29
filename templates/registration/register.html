@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}ثبت‌نام | سامانه آزمون آنلاین{% endblock %}
+{% block content %}
+<section class="auth-wrap">
+  <div class="card auth-card auth-card-wide">
+    <h1>ساخت حساب</h1>
+    <p class="muted">نقش خود را انتخاب کنید و اطلاعات را کامل کنید.</p>
+    <form method="post" class="form-grid">
+      {% csrf_token %}
+      {% for field in form %}
+        <label class="{% if field.name == 'username' or field.name == 'email' %}span-2{% endif %}">
+          {{ field.label }}{{ field }}
+          {% if field.help_text %}<small class="muted">{{ field.help_text }}</small>{% endif %}
+          {% for error in field.errors %}<small class="field-error">{{ error }}</small>{% endfor %}
+        </label>
+      {% endfor %}
+      <button class="btn btn-primary btn-block span-2" type="submit">ثبت‌نام</button>
+    </form>
+    <p class="auth-switch">قبلاً ثبت‌نام کرده‌اید؟ <a href="{% url 'login' %}">وارد شوید</a></p>
+  </div>
+</section>
+{% endblock %}
