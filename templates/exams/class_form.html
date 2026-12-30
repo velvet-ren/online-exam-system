@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<section class="form-page card">
+  <h1>{{ title }}</h1>
+  <p class="muted">بعد از ساخت کلاس، یک لینک دعوت مخصوص می‌گیرید؛ دانشجو با آن لینک عضو کلاس می‌شود و فقط آن‌وقت می‌تواند در آزمون‌های این کلاس شرکت کند.</p>
+  <form method="post" class="form-grid">
+    {% csrf_token %}
+    {% for field in form %}
+      <label class="{% if field.name == 'name' or field.name == 'description' %}span-2{% endif %}">
+        {{ field.label }}{{ field }}
+        {% for error in field.errors %}<small class="field-error">{{ error }}</small>{% endfor %}
+      </label>
+    {% endfor %}
+    <div class="form-actions span-2">
+      <button class="btn btn-primary" type="submit">ساخت کلاس</button>
+      <a class="btn btn-ghost" href="{% url 'class_list' %}">انصراف</a>
+    </div>
+  </form>
+</section>
+{% endblock %}

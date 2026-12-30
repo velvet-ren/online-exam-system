@@ -7,8 +7,9 @@
     <p class="muted">نقش خود را انتخاب کنید و اطلاعات را کامل کنید.</p>
     <form method="post" class="form-grid">
       {% csrf_token %}
+      {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
       {% for field in form %}
-        <label class="{% if field.name == 'username' or field.name == 'email' %}span-2{% endif %}">
+        <label data-field="{{ field.name }}" class="{% if field.name == 'username' or field.name == 'email' %}span-2{% endif %}">
           {{ field.label }}{{ field }}
           {% if field.help_text %}<small class="muted">{{ field.help_text }}</small>{% endif %}
           {% for error in field.errors %}<small class="field-error">{{ error }}</small>{% endfor %}
@@ -16,7 +17,28 @@
       {% endfor %}
       <button class="btn btn-primary btn-block span-2" type="submit">ثبت‌نام</button>
     </form>
-    <p class="auth-switch">قبلاً ثبت‌نام کرده‌اید؟ <a href="{% url 'login' %}">وارد شوید</a></p>
+    <p class="auth-switch">قبلاً ثبت‌نام کرده‌اید؟ <a href="{% url 'login' %}{% if next %}?next={{ next|urlencode }}{% endif %}">وارد شوید</a></p>
   </div>
 </section>
+{% endblock %}
+{% block extra_scripts %}
+<script>
+(function () {
+  var role = document.getElementById("id_role");
+  var wrap = document.querySelector('[data-field="student_number"]');
+  if (!role || !wrap) return;
+  var input = wrap.querySelector("input");
+  function toggle() {
+    var isTeacher = role.value === "teacher";
+    wrap.style.display = isTeacher ? "none" : "";
+    if (input) {
+      input.disabled = isTeacher;
+      input.required = !isTeacher;
+      if (isTeacher) input.value = "";
+    }
+  }
+  role.addEventListener("change", toggle);
+  toggle();
+})();
+</script>
 {% endblock %}

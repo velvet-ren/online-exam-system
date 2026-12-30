@@ -5,12 +5,25 @@
   <div><h1>سلام، {{ user.get_full_name|default:user.username }}</h1><p class="muted">داشبورد دانشجو</p></div>
   <a class="btn btn-primary" href="{% url 'exam_list' %}">مشاهده آزمون‌ها</a>
 </section>
-{% if in_progress %}
+{% for attempt in in_progress_attempts %}
   <div class="alert alert-warning continue-alert">
-    <span>آزمون «{{ in_progress.exam.title }}» نیمه‌کاره مانده است.</span>
-    <a class="btn btn-primary btn-small" href="{% url 'take_exam' in_progress.pk %}">ادامه آزمون</a>
+    <span>آزمون «{{ attempt.exam.title }}» نیمه‌کاره مانده است.</span>
+    <a class="btn btn-primary btn-small" href="{% url 'take_exam' attempt.pk %}">ادامه آزمون</a>
   </div>
-{% endif %}
+{% endfor %}
+<section class="section-head"><h2>کلاس‌های من</h2><a href="{% url 'class_list' %}">همه کلاس‌ها</a></section>
+{% if my_classes %}
+  <section class="cards-grid">
+    {% for classroom in my_classes %}
+      <article class="card exam-card">
+        <div class="card-top"><span class="badge">{{ classroom.subject|default:"کلاس" }}</span></div>
+        <h3><a href="{% url 'class_detail' classroom.pk %}">{{ classroom.name }}</a></h3>
+        <p class="muted">استاد: {{ classroom.teacher.get_full_name|default:classroom.teacher.username }}</p>
+        <div class="card-actions"><a class="btn btn-outline" href="{% url 'class_detail' classroom.pk %}">مشاهده کلاس</a></div>
+      </article>
+    {% endfor %}
+  </section>
+{% else %}<div class="empty-state">هنوز عضو هیچ کلاسی نیستید. از استاد خود لینک دعوت کلاس را بگیرید.</div>{% endif %}
 <section class="stats-grid">
   <div class="stat-card"><strong>{{ finished_count }}</strong><span>آزمون انجام‌شده</span></div>
   <div class="stat-card"><strong><bdi class="percent">{{ average|floatformat:1 }}٪</bdi></strong><span>میانگین درصد</span></div>
@@ -20,7 +33,7 @@
 <section class="section-head"><h2>آزمون‌های فعال</h2></section>
 {% if available_exams %}
   <section class="cards-grid">{% for exam in available_exams %}{% include "exams/_exam_card.html" %}{% endfor %}</section>
-{% else %}<div class="empty-state">در حال حاضر آزمون فعالی وجود ندارد.</div>{% endif %}
+{% else %}<div class="empty-state">در حال حاضر آزمون فعالی در کلاس‌های شما وجود ندارد.</div>{% endif %}
 
 <section class="card table-card">
   <div class="section-head compact"><h2>آخرین نتایج</h2><a href="{% url 'my_results' %}">همه نتایج</a></div>

@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% block title %}{{ classroom.name }} | سامانه آزمون آنلاین{% endblock %}
+{% block content %}
+<section class="page-head">
+  <div>
+    <h1>{{ classroom.name }}</h1>
+    <p class="muted">
+      {% if classroom.subject %}{{ classroom.subject }} · {% endif %}
+      استاد: {{ classroom.teacher.get_full_name|default:classroom.teacher.username }}
+    </p>
+    {% if classroom.description %}<p>{{ classroom.description }}</p>{% endif %}
+  </div>
+  <a class="btn btn-ghost" href="{% url 'class_list' %}">همه کلاس‌ها</a>
+</section>
+
+{% if is_owner %}
+<section class="card">
+  <h2>لینک دعوت دانشجوها</h2>
+  <p class="muted">این لینک را برای دانشجوها بفرستید. دانشجو اول حساب می‌سازد (یا وارد می‌شود)، بعد با این لینک عضو کلاس می‌شود و در لیست دانشجوهای شما قرار می‌گیرد.</p>
+  <div class="filter-bar">
+    <input class="form-control" type="text" id="invite-url" value="{{ invite_url }}" readonly dir="ltr">
+    <button class="btn btn-primary" type="button" id="copy-invite">کپی لینک</button>
+  </div>
+  <p class="muted">کد دعوت: <code dir="ltr">{{ classroom.invite_code }}</code></p>
+</section>
+
+<section class="card table-card">
+  <h2>دانشجوهای کلاس ({{ enrollments|length }})</h2>
+  {% if enrollments %}
+  <div class="table-wrap"><table>
+    <thead><tr><th>نام</th><th>نام کاربری</th><th>شماره دانشجویی</th><th>تاریخ عضویت</th><th></th></tr></thead>
+    <tbody>{% for enrollment in enrollments %}
+      <tr>
+        <td>{{ enrollment.student.get_full_name|default:"—" }}</td>
+        <td>{{ enrollment.student.username }}</td>
+        <td>{{ enrollment.student.profile.student_number|default:"—" }}</td>
+        <td>{{ enrollment.joined_at|date:"Y/m/d H:i" }}</td>
+        <td>
+          <form method="post" action="{% url 'class_remove_student' classroom.pk enrollment.pk %}" class="inline-form"
+                onsubmit="return confirm('این دانشجو از کلاس حذف شود؟');">
+            {% csrf_token %}
+            <button class="btn btn-ghost btn-small" type="submit">حذف از کلاس</button>
+          </form>
+        </td>
+      </tr>
+    {% endfor %}</tbody>
+  </table></div>
+  {% else %}<p class="muted">هنوز دانشجویی با لینک دعوت عضو این کلاس نشده است.</p>{% endif %}
+</section>
+{% endif %}
+
+<section class="section-head">
+  <h2>آزمون‌های این کلاس</h2>
+  {% if is_owner %}<a class="btn btn-primary btn-small" href="{% url 'teacher_exam_create' %}">+ ساخت آزمون</a>{% endif %}
+</section>
+{% if exams %}
+  <section class="cards-grid">{% for exam in exams %}{% include "exams/_exam_card.html" %}{% endfor %}</section>
+{% else %}
+  <div class="empty-state">هنوز آزمونی برای این کلاس ثبت نشده است.{% if is_owner %} هنگام ساخت آزمون، این کلاس را انتخاب کنید.{% endif %}</div>
+{% endif %}
+{% endblock %}
+{% block extra_scripts %}
+<script>
+(function () {
+  var btn = document.getElementById("copy-invite");
+  var input = document.getElementById("invite-url");
+  if (!btn || !input) return;
+  btn.addEventListener("click", function () {
+    input.select();
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(input.value);
+    } else {
+      document.execCommand("copy");
+    }
+    btn.textContent = "کپی شد ✓";
+    setTimeout(function () { btn.textContent = "کپی لینک"; }, 2000);
+  });
+})();
+</script>
+{% endblock %}

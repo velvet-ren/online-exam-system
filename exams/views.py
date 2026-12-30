@@ -12,10 +12,11 @@ from django.db.models import Avg, Count, Q
 from django.http import HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
-from .forms import ExamForm, ProfileForm, QuestionForm, RegisterForm
-from .models import Answer, Attempt, Exam, Profile, Question
+from .forms import ClassRoomForm, ExamForm, ProfileForm, QuestionForm, RegisterForm
+from .models import Answer, Attempt, ClassRoom, Enrollment, Exam, Profile, Question
 
 
 def get_profile(user):
@@ -33,6 +34,44 @@ def ordered_questions(attempt):
     if attempt.exam.shuffle_questions:
         random.Random(attempt.pk * 7919).shuffle(questions)
     return questions
+
+
+def visible_exams(user):
+    """Published exams this user may see.
+
+    Students only see exams of classes they are enrolled in; teachers see
+    their own; staff see everything; anonymous visitors see none (exams
+    belong to classes now). Exams without a class are owner/staff only.
+    """
+    exams = (
+        Exam.objects.filter(is_published=True)
+        .select_related("created_by", "classroom")
+        .prefetch_related("questions")
+        .order_by("-created_at")
+    )
+    if not user.is_authenticated:
+        return exams.none()
+    if user.is_staff:
+        return exams
+    profile = get_profile(user)
+    if profile.is_teacher:
+        return exams.filter(created_by=user)
+    return exams.filter(classroom__enrollments__student=user).distinct()
+
+
+def can_access_exam(user, exam):
+    if not user.is_authenticated:
+        return False
+    if user.is_staff or exam.created_by_id == user.id:
+        return True
+    if exam.classroom_id is None:
+        return False
+    return Enrollment.objects.filter(classroom_id=exam.classroom_id, student=user).exists()
+
+
+def regrade_finished_attempts(exam):
+    for attempt in exam.attempts.exclude(status=Attempt.Status.IN_PROGRESS):
+        attempt.regrade()
 
 
 def teacher_required(view_func):
@@ -60,6 +99,7 @@ class ExamLoginView(LoginView):
 
 
 def register(request):
+    next_url = request.POST.get("next") or request.GET.get("next", "")
     if request.user.is_authenticated:
         return redirect("dashboard")
     form = RegisterForm(request.POST or None)
@@ -67,17 +107,15 @@ def register(request):
         user = form.save()
         login(request, user)
         messages.success(request, "حساب شما ساخته شد. خوش آمدید.")
+        # e.g. a class invite link the visitor opened before registering.
+        if next_url and url_has_allowed_host_and_scheme(next_url, {request.get_host()}):
+            return redirect(next_url)
         return redirect("dashboard")
-    return render(request, "registration/register.html", {"form": form})
+    return render(request, "registration/register.html", {"form": form, "next": next_url})
 
 
 def home(request):
-    exams = (
-        Exam.objects.filter(is_published=True)
-        .select_related("created_by")
-        .prefetch_related("questions")
-        .order_by("-created_at")[:6]
-    )
+    exams = visible_exams(request.user)[:6]
     stats = {
         "exams": Exam.objects.filter(is_published=True).count(),
         "questions": Question.objects.filter(exam__is_published=True).count(),
@@ -94,7 +132,12 @@ def dashboard(request):
         exams = (
             Exam.objects.filter(created_by=request.user)
             .annotate(
-                attempts_count=Count("attempts", distinct=True),
+                # Participants = finished attempts only, matching the stats.
+                attempts_count=Count(
+                    "attempts",
+                    filter=~Q(attempts__status=Attempt.Status.IN_PROGRESS),
+                    distinct=True,
+                ),
                 questions_count=Count("questions", distinct=True),
             )
             .order_by("-created_at")
@@ -109,21 +152,22 @@ def dashboard(request):
             "attempt_count": finished.count(),
             "average": finished.aggregate(value=Avg("percentage"))["value"] or 0,
             "recent_attempts": finished.select_related("student", "exam")[:8],
+            "class_count": ClassRoom.objects.filter(teacher=request.user).count(),
         }
         return render(request, "exams/teacher_dashboard.html", context)
 
     attempts = Attempt.objects.filter(student=request.user).select_related("exam")
     finished = attempts.exclude(status=Attempt.Status.IN_PROGRESS)
-    available = (
-        Exam.objects.filter(is_published=True)
-        .select_related("created_by")
-        .prefetch_related("questions")
-        .order_by("-created_at")
-    )
+    available = visible_exams(request.user)
+    in_progress_attempts = attempts.filter(status=Attempt.Status.IN_PROGRESS)
     context = {
         "profile": profile,
         "available_exams": [exam for exam in available if exam.is_open][:6],
-        "in_progress": attempts.filter(status=Attempt.Status.IN_PROGRESS).first(),
+        "in_progress": in_progress_attempts.first(),
+        "in_progress_attempts": in_progress_attempts,
+        "my_classes": ClassRoom.objects.filter(
+            enrollments__student=request.user
+        ).select_related("teacher"),
         "finished_count": finished.count(),
         "average": finished.aggregate(value=Avg("percentage"))["value"] or 0,
         "passed_count": finished.filter(passed=True).count(),
@@ -146,12 +190,7 @@ def profile_edit(request):
 def exam_list(request):
     query = request.GET.get("q", "").strip()
     subject = request.GET.get("subject", "").strip()
-    exams = (
-        Exam.objects.filter(is_published=True)
-        .select_related("created_by")
-        .prefetch_related("questions")
-        .order_by("-created_at")
-    )
+    exams = visible_exams(request.user)
     if query:
         exams = exams.filter(
             Q(title__icontains=query)
@@ -161,7 +200,7 @@ def exam_list(request):
     if subject:
         exams = exams.filter(subject=subject)
     subjects = (
-        Exam.objects.filter(is_published=True)
+        visible_exams(request.user)
         .values_list("subject", flat=True)
         .distinct()
         .order_by("subject")
@@ -181,6 +220,12 @@ def exam_detail(request, pk):
     is_owner = request.user.is_authenticated and exam.created_by_id == request.user.id
     if not exam.is_published and not is_owner and not request.user.is_staff:
         messages.error(request, "این آزمون هنوز منتشر نشده است.")
+        return redirect("exam_list")
+    if not can_access_exam(request.user, exam):
+        messages.error(
+            request,
+            "این آزمون مخصوص دانشجویان یک کلاس است؛ برای شرکت باید با لینک دعوت استاد عضو آن کلاس شوید.",
+        )
         return redirect("exam_list")
     my_attempts = []
     active_attempt = None
@@ -206,6 +251,12 @@ def start_exam(request, pk):
     if get_profile(request.user).is_teacher and not request.user.is_staff:
         messages.info(request, "برای پیش‌نمایش آزمون از بخش مدیریت آزمون استفاده کنید.")
         return redirect("teacher_exam_manage", pk=exam.pk)
+    if not can_access_exam(request.user, exam):
+        messages.error(
+            request,
+            "برای شرکت در این آزمون باید عضو کلاس آن باشید؛ از لینک دعوت استاد وارد کلاس شوید.",
+        )
+        return redirect("exam_list")
     if not exam.is_open:
         messages.error(request, "این آزمون در حال حاضر فعال نیست.")
         return redirect("exam_detail", pk=exam.pk)
@@ -309,7 +360,10 @@ def attempt_result(request, attempt_id):
         messages.error(request, "دسترسی به این نتیجه مجاز نیست.")
         return redirect("dashboard")
     if not attempt.is_finished:
-        return redirect("take_exam", attempt_id=attempt.pk)
+        if is_owner:
+            return redirect("take_exam", attempt_id=attempt.pk)
+        messages.info(request, "این آزمون هنوز در حال انجام است و نتیجه‌ای ندارد.")
+        return redirect("teacher_exam_results", pk=attempt.exam.pk)
     answers = {
         answer.question_id: answer
         for answer in attempt.answers.select_related("question")
@@ -348,7 +402,7 @@ def my_results(request):
 
 @teacher_required
 def teacher_exam_create(request):
-    form = ExamForm(request.POST or None)
+    form = ExamForm(request.POST or None, user=request.user)
     if request.method == "POST" and form.is_valid():
         exam = form.save(commit=False)
         exam.created_by = request.user
@@ -361,7 +415,7 @@ def teacher_exam_create(request):
 @teacher_required
 def teacher_exam_edit(request, pk):
     exam = get_object_or_404(Exam, pk=pk, created_by=request.user)
-    form = ExamForm(request.POST or None, instance=exam)
+    form = ExamForm(request.POST or None, instance=exam, user=request.user)
     if request.method == "POST" and form.is_valid():
         form.save()
         messages.success(request, "تغییرات آزمون ذخیره شد.")
@@ -419,6 +473,7 @@ def teacher_question_create(request, exam_pk):
         question = form.save(commit=False)
         question.exam = exam
         question.save()
+        regrade_finished_attempts(exam)
         messages.success(request, "سؤال اضافه شد.")
         if request.POST.get("save_and_add"):
             return redirect("teacher_question_create", exam_pk=exam.pk)
@@ -436,6 +491,8 @@ def teacher_question_edit(request, pk):
     form = QuestionForm(request.POST or None, instance=question)
     if request.method == "POST" and form.is_valid():
         form.save()
+        # Answer-key / points changes must not leave old scores stale.
+        regrade_finished_attempts(question.exam)
         messages.success(request, "سؤال به‌روز شد.")
         return redirect("teacher_exam_manage", pk=question.exam.pk)
     return render(
@@ -449,8 +506,10 @@ def teacher_question_edit(request, pk):
 @require_POST
 def teacher_question_delete(request, pk):
     question = get_object_or_404(Question, pk=pk, exam__created_by=request.user)
-    exam_pk = question.exam.pk
+    exam = question.exam
+    exam_pk = exam.pk
     question.delete()
+    regrade_finished_attempts(exam)
     messages.success(request, "سؤال حذف شد.")
     return redirect("teacher_exam_manage", pk=exam_pk)
 
@@ -520,3 +579,110 @@ def teacher_exam_export_csv(request, pk):
             ]
         )
     return response
+
+
+# ---------- Classes ----------
+
+
+@login_required
+def class_list(request):
+    profile = get_profile(request.user)
+    if profile.is_teacher:
+        classes = ClassRoom.objects.filter(teacher=request.user).annotate(
+            students_count=Count("enrollments", distinct=True),
+            exams_count=Count("exams", distinct=True),
+        )
+    else:
+        classes = ClassRoom.objects.filter(enrollments__student=request.user).annotate(
+            students_count=Count("enrollments", distinct=True),
+            exams_count=Count("exams", distinct=True),
+        ).select_related("teacher")
+    return render(
+        request,
+        "exams/class_list.html",
+        {"classes": classes, "is_teacher": profile.is_teacher},
+    )
+
+
+@teacher_required
+def class_create(request):
+    form = ClassRoomForm(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        classroom = form.save(commit=False)
+        classroom.teacher = request.user
+        classroom.save()
+        messages.success(
+            request, "کلاس ساخته شد. لینک دعوت را برای دانشجوها بفرستید."
+        )
+        return redirect("class_detail", pk=classroom.pk)
+    return render(request, "exams/class_form.html", {"form": form, "title": "ساخت کلاس جدید"})
+
+
+@login_required
+def class_detail(request, pk):
+    classroom = get_object_or_404(
+        ClassRoom.objects.select_related("teacher"), pk=pk
+    )
+    is_owner = classroom.teacher_id == request.user.id or request.user.is_staff
+    is_enrolled = Enrollment.objects.filter(
+        classroom=classroom, student=request.user
+    ).exists()
+    if not (is_owner or is_enrolled):
+        messages.error(request, "شما عضو این کلاس نیستید.")
+        return redirect("class_list")
+    enrollments = (
+        classroom.enrollments.select_related("student", "student__profile")
+        if is_owner
+        else []
+    )
+    exams = classroom.exams.select_related("created_by").prefetch_related("questions")
+    if not is_owner:
+        exams = exams.filter(is_published=True)
+    invite_url = request.build_absolute_uri(classroom.invite_path())
+    return render(
+        request,
+        "exams/class_detail.html",
+        {
+            "classroom": classroom,
+            "is_owner": is_owner,
+            "enrollments": enrollments,
+            "exams": exams,
+            "invite_url": invite_url,
+        },
+    )
+
+
+@teacher_required
+@require_POST
+def class_remove_student(request, pk, enrollment_id):
+    classroom = get_object_or_404(ClassRoom, pk=pk, teacher=request.user)
+    enrollment = get_object_or_404(Enrollment, pk=enrollment_id, classroom=classroom)
+    username = enrollment.student.username
+    enrollment.delete()
+    messages.success(request, f"دانشجو «{username}» از کلاس حذف شد.")
+    return redirect("class_detail", pk=classroom.pk)
+
+
+@login_required
+def class_join(request, code):
+    """Invite link: anonymous visitors are sent to login (with next= back
+    here); signed-in students are enrolled idempotently."""
+    classroom = get_object_or_404(ClassRoom, invite_code=code)
+    profile = get_profile(request.user)
+    if classroom.teacher_id == request.user.id:
+        messages.info(request, "این کلاس خودتان است؛ لینک دعوت را برای دانشجوها بفرستید.")
+        return redirect("class_detail", pk=classroom.pk)
+    if profile.is_teacher:
+        messages.info(request, "حساب استاد نمی‌تواند به‌عنوان دانشجو عضو کلاس شود.")
+        return redirect("class_list")
+    _, created = Enrollment.objects.get_or_create(
+        classroom=classroom, student=request.user
+    )
+    if created:
+        messages.success(
+            request,
+            f"به کلاس «{classroom.name}» اضافه شدید. حالا می‌توانید در آزمون‌های این کلاس شرکت کنید.",
+        )
+    else:
+        messages.info(request, f"شما از قبل عضو کلاس «{classroom.name}» هستید.")
+    return redirect("class_detail", pk=classroom.pk)

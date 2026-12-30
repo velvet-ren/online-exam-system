@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}کلاس‌های من | سامانه آزمون آنلاین{% endblock %}
+{% block content %}
+<section class="page-head">
+  <div>
+    <h1>کلاس‌های من</h1>
+    <p class="muted">{% if is_teacher %}کلاس بسازید و لینک دعوت را برای دانشجوها بفرستید.{% else %}کلاس‌هایی که عضو آن‌ها هستید.{% endif %}</p>
+  </div>
+  {% if is_teacher %}<a class="btn btn-primary" href="{% url 'class_create' %}">+ ساخت کلاس جدید</a>{% endif %}
+</section>
+
+{% if classes %}
+  <section class="cards-grid">
+    {% for classroom in classes %}
+      <article class="card exam-card">
+        <div class="card-top">
+          <span class="badge">{{ classroom.subject|default:"کلاس" }}</span>
+          <span class="status">{{ classroom.students_count }} دانشجو</span>
+        </div>
+        <h3><a href="{% url 'class_detail' classroom.pk %}">{{ classroom.name }}</a></h3>
+        <p class="muted">{{ classroom.description|default:"بدون توضیحات"|truncatechars:110 }}</p>
+        <div class="meta-grid">
+          <span>👨‍🏫 {{ classroom.teacher.get_full_name|default:classroom.teacher.username }}</span>
+          <span>📝 {{ classroom.exams_count }} آزمون</span>
+        </div>
+        <div class="card-actions">
+          <a class="btn btn-outline" href="{% url 'class_detail' classroom.pk %}">{% if is_teacher %}مدیریت کلاس{% else %}مشاهده کلاس{% endif %}</a>
+        </div>
+      </article>
+    {% endfor %}
+  </section>
+{% else %}
+  <div class="empty-state">
+    {% if is_teacher %}
+      هنوز کلاسی نساخته‌اید. <a href="{% url 'class_create' %}">اولین کلاس را بسازید.</a>
+    {% else %}
+      هنوز عضو هیچ کلاسی نیستید. از استاد خود لینک دعوت کلاس را بگیرید و روی آن کلیک کنید.
+    {% endif %}
+  </div>
+{% endif %}
+{% endblock %}

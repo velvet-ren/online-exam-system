@@ -2,7 +2,7 @@ from django import forms
 from django.contrib.auth.forms import UserCreationForm
 from django.contrib.auth.models import User
 
-from .models import Exam, Profile, Question
+from .models import ClassRoom, Exam, Profile, Question
 
 
 class StyledFormMixin:
@@ -34,6 +34,16 @@ class RegisterForm(StyledFormMixin, UserCreationForm):
         self.fields["password1"].help_text = "حداقل ۸ کاراکتر و نه خیلی ساده."
         self.fields["password2"].help_text = ""
 
+    def clean(self):
+        cleaned = super().clean()
+        role = cleaned.get("role")
+        if role == Profile.Role.TEACHER:
+            # Student number is only for students; ignore whatever was sent.
+            cleaned["student_number"] = ""
+        elif role == Profile.Role.STUDENT and not cleaned.get("student_number"):
+            self.add_error("student_number", "شماره دانشجویی برای دانشجو الزامی است.")
+        return cleaned
+
     def save(self, commit=True):
         user = super().save(commit=False)
         user.first_name = self.cleaned_data["first_name"]
@@ -61,6 +71,9 @@ class ProfileForm(StyledFormMixin, forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        if self.instance and self.instance.pk and self.instance.is_teacher:
+            # Teachers have no student number.
+            self.fields.pop("student_number", None)
         if self.instance and self.instance.user_id:
             self.fields["first_name"].initial = self.instance.user.first_name
             self.fields["last_name"].initial = self.instance.user.last_name
@@ -68,6 +81,8 @@ class ProfileForm(StyledFormMixin, forms.ModelForm):
 
     def save(self, commit=True):
         profile = super().save(commit=False)
+        if profile.is_teacher:
+            profile.student_number = ""
         profile.user.first_name = self.cleaned_data["first_name"]
         profile.user.last_name = self.cleaned_data["last_name"]
         profile.user.email = self.cleaned_data["email"]
@@ -105,11 +120,19 @@ class ExamForm(StyledFormMixin, forms.ModelForm):
             "shuffle_questions",
             "show_answers_after_submit",
             "is_published",
+            "classroom",
         ]
         widgets = {
             "description": forms.Textarea(attrs={"rows": 3}),
             "instructions": forms.Textarea(attrs={"rows": 3}),
         }
+
+    def __init__(self, *args, user=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        # A teacher can only attach an exam to one of their own classes.
+        if user is not None and not user.is_staff:
+            self.fields["classroom"].queryset = ClassRoom.objects.filter(teacher=user)
+        self.fields["classroom"].empty_label = "بدون کلاس (فقط پیش‌نمایش استاد)"
 
     def clean(self):
         cleaned = super().clean()
@@ -117,7 +140,21 @@ class ExamForm(StyledFormMixin, forms.ModelForm):
         ends_at = cleaned.get("ends_at")
         if starts_at and ends_at and ends_at <= starts_at:
             self.add_error("ends_at", "زمان پایان باید بعد از زمان شروع باشد.")
+        if cleaned.get("is_published"):
+            question_count = self.instance.question_count if self.instance.pk else 0
+            if question_count == 0:
+                self.add_error(
+                    "is_published",
+                    "آزمون بدون سؤال قابل انتشار نیست؛ ابتدا حداقل یک سؤال اضافه کنید.",
+                )
         return cleaned
+
+
+class ClassRoomForm(StyledFormMixin, forms.ModelForm):
+    class Meta:
+        model = ClassRoom
+        fields = ["name", "subject", "description"]
+        widgets = {"description": forms.Textarea(attrs={"rows": 3})}
 
 
 class QuestionForm(StyledFormMixin, forms.ModelForm):

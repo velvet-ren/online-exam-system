@@ -3,7 +3,10 @@
 {% block content %}
 <section class="page-head">
   <div><h1>داشبورد استاد</h1><p class="muted">آزمون‌ها و عملکرد دانشجویان را مدیریت کنید.</p></div>
-  <a class="btn btn-primary" href="{% url 'teacher_exam_create' %}">+ ساخت آزمون جدید</a>
+  <div class="head-actions">
+    <a class="btn btn-outline" href="{% url 'class_list' %}">کلاس‌های من ({{ class_count }})</a>
+    <a class="btn btn-primary" href="{% url 'teacher_exam_create' %}">+ ساخت آزمون جدید</a>
+  </div>
 </section>
 <section class="stats-grid">
   <div class="stat-card"><strong>{{ exam_count }}</strong><span>آزمون ساخته‌شده</span></div>

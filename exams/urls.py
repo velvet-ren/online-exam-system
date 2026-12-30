@@ -18,6 +18,16 @@ urlpatterns = [
     path("attempts/<int:attempt_id>/submit/", views.submit_exam, name="submit_exam"),
     path("attempts/<int:attempt_id>/result/", views.attempt_result, name="attempt_result"),
     path("my-results/", views.my_results, name="my_results"),
+    # Classes
+    path("classes/", views.class_list, name="class_list"),
+    path("classes/new/", views.class_create, name="class_create"),
+    path("classes/<int:pk>/", views.class_detail, name="class_detail"),
+    path(
+        "classes/<int:pk>/students/<int:enrollment_id>/remove/",
+        views.class_remove_student,
+        name="class_remove_student",
+    ),
+    path("classes/join/<str:code>/", views.class_join, name="class_join"),
     # Teacher
     path("teacher/exams/new/", views.teacher_exam_create, name="teacher_exam_create"),
     path("teacher/exams/<int:pk>/", views.teacher_exam_manage, name="teacher_exam_manage"),

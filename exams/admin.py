@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import Answer, Attempt, Exam, Profile, Question
+from .models import Answer, Attempt, ClassRoom, Enrollment, Exam, Profile, Question
 
 
 @admin.register(Profile)
@@ -16,10 +16,24 @@ class QuestionInline(admin.TabularInline):
     fields = ["text", "option_a", "option_b", "option_c", "option_d", "correct_option", "points", "order"]
 
 
+class EnrollmentInline(admin.TabularInline):
+    model = Enrollment
+    extra = 0
+    readonly_fields = ["joined_at"]
+
+
+@admin.register(ClassRoom)
+class ClassRoomAdmin(admin.ModelAdmin):
+    list_display = ["name", "subject", "teacher", "invite_code", "created_at"]
+    list_filter = ["subject"]
+    search_fields = ["name", "subject", "invite_code"]
+    inlines = [EnrollmentInline]
+
+
 @admin.register(Exam)
 class ExamAdmin(admin.ModelAdmin):
-    list_display = ["title", "subject", "created_by", "duration_minutes", "is_published", "created_at"]
-    list_filter = ["is_published", "subject"]
+    list_display = ["title", "subject", "classroom", "created_by", "duration_minutes", "is_published", "created_at"]
+    list_filter = ["is_published", "subject", "classroom"]
     search_fields = ["title", "subject", "description"]
     inlines = [QuestionInline]
 

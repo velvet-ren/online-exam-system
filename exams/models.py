@@ -1,3 +1,4 @@
+import secrets
 from datetime import timedelta
 
 from django.conf import settings
@@ -36,6 +37,79 @@ class Profile(models.Model):
         return self.role == self.Role.STUDENT and not self.user.is_staff
 
 
+def generate_invite_code():
+    return secrets.token_urlsafe(9)
+
+
+class ClassRoom(models.Model):
+    """A teacher's class; students join it through its invite link."""
+
+    name = models.CharField("نام کلاس", max_length=200)
+    subject = models.CharField("درس / موضوع", max_length=120, blank=True)
+    description = models.TextField("توضیحات", blank=True)
+    teacher = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="taught_classes",
+        verbose_name="استاد",
+    )
+    invite_code = models.CharField(
+        "کد دعوت", max_length=32, unique=True, default=generate_invite_code
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        verbose_name = "کلاس"
+        verbose_name_plural = "کلاس‌ها"
+
+    def __str__(self):
+        return self.name
+
+    def save(self, *args, **kwargs):
+        if not self.invite_code:
+            self.invite_code = generate_invite_code()
+        while (
+            ClassRoom.objects.filter(invite_code=self.invite_code)
+            .exclude(pk=self.pk)
+            .exists()
+        ):
+            self.invite_code = generate_invite_code()
+        super().save(*args, **kwargs)
+
+    def get_absolute_url(self):
+        return reverse("class_detail", kwargs={"pk": self.pk})
+
+    def invite_path(self):
+        return reverse("class_join", kwargs={"code": self.invite_code})
+
+    @property
+    def student_count(self):
+        return self.enrollments.count()
+
+
+class Enrollment(models.Model):
+    classroom = models.ForeignKey(
+        ClassRoom, on_delete=models.CASCADE, related_name="enrollments", verbose_name="کلاس"
+    )
+    student = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="enrollments",
+        verbose_name="دانشجو",
+    )
+    joined_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["joined_at"]
+        unique_together = ("classroom", "student")
+        verbose_name = "عضویت در کلاس"
+        verbose_name_plural = "عضویت‌های کلاس"
+
+    def __str__(self):
+        return f"{self.student.username} @ {self.classroom.name}"
+
+
 class Exam(models.Model):
     title = models.CharField("عنوان آزمون", max_length=200)
     subject = models.CharField("درس / موضوع", max_length=120)
@@ -62,6 +136,15 @@ class Exam(models.Model):
         "نمایش پاسخ درست پس از ثبت", default=True
     )
     is_published = models.BooleanField("منتشر شده", default=False)
+    classroom = models.ForeignKey(
+        ClassRoom,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="exams",
+        verbose_name="کلاس",
+        help_text="فقط دانشجویان عضو این کلاس می‌توانند در آزمون شرکت کنند.",
+    )
     created_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
@@ -216,16 +299,31 @@ class Attempt(models.Model):
     def is_finished(self):
         return self.status != self.Status.IN_PROGRESS
 
-    def grade(self, expired=False):
+    def grade(self, expired=False, preserve_submission=False):
+        """Grade from the selected options directly.
+
+        Correctness is computed against each question's current answer key
+        (not the stored ``Answer.is_correct`` flag, which could be stale
+        after an answer change), and the flag is re-persisted so review
+        pages and statistics agree with the score.
+        """
         answers = list(self.answers.select_related("question"))
+        for answer in answers:
+            answer.is_correct = bool(
+                answer.selected_option
+                and answer.selected_option == answer.question.correct_option
+            )
+        if answers:
+            Answer.objects.bulk_update(answers, ["is_correct"])
         self.total_score = sum(q.points for q in self.exam.questions.all())
         self.score = sum(a.question.points for a in answers if a.is_correct)
         self.percentage = (
             round((self.score / self.total_score) * 100, 2) if self.total_score else 0
         )
         self.passed = self.percentage >= self.exam.pass_percentage
-        self.submitted_at = timezone.now()
-        self.status = self.Status.EXPIRED if expired else self.Status.SUBMITTED
+        if not preserve_submission:
+            self.submitted_at = timezone.now()
+            self.status = self.Status.EXPIRED if expired else self.Status.SUBMITTED
         self.save(
             update_fields=[
                 "total_score",
@@ -236,6 +334,12 @@ class Attempt(models.Model):
                 "status",
             ]
         )
+        return self
+
+    def regrade(self):
+        """Recompute a finished attempt's score, keeping status/submitted_at."""
+        if self.is_finished:
+            return self.grade(preserve_submission=True)
         return self
 
 
@@ -267,4 +371,9 @@ class Answer(models.Model):
         self.is_correct = bool(
             self.selected_option and self.selected_option == self.question.correct_option
         )
+        update_fields = kwargs.get("update_fields")
+        if update_fields is not None and "selected_option" in update_fields:
+            # update_or_create() in Django 5.2 saves only the changed fields;
+            # make sure the recomputed correctness flag is persisted too.
+            kwargs["update_fields"] = set(update_fields) | {"is_correct"}
         super().save(*args, **kwargs)

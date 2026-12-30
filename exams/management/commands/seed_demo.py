@@ -1,7 +1,10 @@
+import copy
+import sys
+
 from django.contrib.auth.models import User
 from django.core.management.base import BaseCommand
 
-from exams.models import Exam, Profile, Question
+from exams.models import ClassRoom, Enrollment, Exam, Profile, Question
 
 
 EXAMS = [
@@ -57,6 +60,9 @@ class Command(BaseCommand):
     help = "ساخت کاربران و آزمون‌های نمونه برای نمایش سامانه"
 
     def handle(self, *args, **options):
+        # Persian output must not crash on a Windows cp1252 console.
+        if hasattr(sys.stdout, "reconfigure"):
+            sys.stdout.reconfigure(encoding="utf-8", errors="replace")
         teacher, created = User.objects.get_or_create(
             username="teacher",
             defaults={"first_name": "استاد", "last_name": "نمونه", "email": "teacher@example.com"},
@@ -85,12 +91,20 @@ class Command(BaseCommand):
             },
         )
 
-        for exam_data in EXAMS:
+        classroom, _ = ClassRoom.objects.get_or_create(
+            teacher=teacher,
+            name="کلاس نمونه مهندسی نرم‌افزار",
+            defaults={"subject": "مهندسی نرم‌افزار", "description": "کلاس نمونه برای نمایش سامانه"},
+        )
+        Enrollment.objects.get_or_create(classroom=classroom, student=student)
+
+        for raw_exam_data in EXAMS:
+            exam_data = copy.deepcopy(raw_exam_data)
             questions = exam_data.pop("questions")
             exam, _ = Exam.objects.update_or_create(
                 title=exam_data["title"],
                 created_by=teacher,
-                defaults={**exam_data, "is_published": True},
+                defaults={**exam_data, "is_published": True, "classroom": classroom},
             )
             for index, item in enumerate(questions, start=1):
                 text, a, b, c, d, correct, explanation = item
@@ -112,3 +126,4 @@ class Command(BaseCommand):
         self.stdout.write(self.style.SUCCESS("داده نمونه ساخته شد."))
         self.stdout.write("Teacher: teacher / teacher123")
         self.stdout.write("Student: student / student123")
+        self.stdout.write(f"Demo class invite: {classroom.invite_path()} (code: {classroom.invite_code})")
